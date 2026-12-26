@@ -1,0 +1,270 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <meta name="theme-color" content="#0b0f19" />
+  <title>ConsiglioAI — Dialogo tra Agenti AI</title>
+  <link rel="manifest" href="manifest.json" />
+  <style>
+    :root {
+      --bg: #0b0f19; --surface: #131b2e; --surface2: #1e2942;
+      --text: #f8fafc; --muted: #94a3b8; --accent: #38bdf8;
+      --gold: #fbbf24; --emerald: #34d399; --rose: #fb7185; --purple: #c084fc;
+      --border: rgba(56, 189, 248, 0.22);
+    }
+    * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+    body {
+      margin: 0; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      background: linear-gradient(180deg, #0b0f19 0%, #111827 100%);
+      color: var(--text); padding-bottom: 30px; line-height: 1.5;
+    }
+    header {
+      position: sticky; top: 0; z-index: 20; background: rgba(11, 15, 25, 0.96);
+      backdrop-filter: blur(10px); border-bottom: 1px solid var(--border);
+      padding: 12px 16px; display: flex; align-items: center; justify-content: space-between;
+    }
+    .brand { font-weight: 800; font-size: 1.08rem; }
+    .brand span { color: var(--purple); }
+    .sub-brand { display: block; font-size: 0.72rem; color: var(--accent); font-weight: 600; }
+    .btn-icon {
+      background: var(--surface); color: var(--text); border: 1px solid var(--border);
+      border-radius: 10px; padding: 8px 11px; font-size: 0.8rem; font-weight: 700; cursor: pointer;
+    }
+    .btn-icon.ok { border-color: var(--emerald); color: var(--emerald); }
+    main { padding: 14px; max-width: 740px; margin: 0 auto; }
+    .card {
+      background: var(--surface); border: 1px solid var(--border);
+      border-radius: 18px; padding: 15px; margin-bottom: 14px;
+    }
+    h2 { margin: 0 0 6px; font-size: 1.06rem; }
+    p.sub { margin: 0 0 12px; color: var(--muted); font-size: 0.83rem; }
+    label { display: block; font-size: 0.76rem; color: #cbd5e1; margin-bottom: 4px; font-weight: 700; }
+    textarea, select, input[type="password"] {
+      width: 100%; background: var(--bg); color: var(--text); border: 1px solid var(--border);
+      border-radius: 12px; padding: 11px 12px; font-size: 0.92rem; font-family: inherit; margin-bottom: 10px;
+    }
+    textarea { min-height: 78px; resize: vertical; }
+    .row2 { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+    .btn-primary {
+      width: 100%; padding: 13px; border: none; border-radius: 12px;
+      background: linear-gradient(135deg, #c084fc, #38bdf8);
+      color: #090d16; font-weight: 800; font-size: 0.95rem; cursor: pointer; margin-bottom: 8px;
+    }
+    .btn-secondary {
+      width: 100%; padding: 10px; border: 1px solid var(--border); border-radius: 12px;
+      background: var(--surface2); color: var(--text); font-weight: 700; font-size: 0.85rem; cursor: pointer; margin-bottom: 8px;
+    }
+    .btn-primary:disabled { opacity: 0.5; }
+    .chips { display: flex; gap: 6px; overflow-x: auto; padding-bottom: 6px; margin-bottom: 10px; }
+    .chip {
+      background: var(--surface2); color: #e2e8f0; border: 1px solid var(--border);
+      border-radius: 999px; padding: 6px 11px; font-size: 0.75rem; font-weight: 700;
+      white-space: nowrap; cursor: pointer; flex-shrink: 0;
+    }
+    .msg {
+      border-radius: 15px; padding: 13px 14px; margin-bottom: 11px;
+      background: var(--bg); border-left: 4px solid var(--accent);
+      animation: fadeIn 0.25s ease;
+    }
+    @keyframes fadeIn { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: translateY(0); } }
+    .msg.a1 { border-left-color: #38bdf8; }
+    .msg.a2 { border-left-color: #fb7185; }
+    .msg.a3 { border-left-color: #34d399; }
+    .msg.a4 { border-left-color: #fbbf24; background: rgba(251, 191, 36, 0.08); }
+    .msg-head { display: flex; justify-content: space-between; align-items: center; font-weight: 800; font-size: 0.84rem; margin-bottom: 5px; }
+    .a1 .msg-head { color: #38bdf8; }
+    .a2 .msg-head { color: #fb7185; }
+    .a3 .msg-head { color: #34d399; }
+    .a4 .msg-head { color: #fbbf24; }
+    .msg-body { white-space: pre-wrap; font-size: 0.89rem; color: #f1f5f9; }
+    .modal-backdrop {
+      position: fixed; inset: 0; background: rgba(0,0,0,0.82); z-index: 50;
+      display: none; align-items: center; justify-content: center; padding: 16px;
+    }
+    .modal-backdrop.open { display: flex; }
+    .modal { background: var(--surface); border: 1px solid var(--border); border-radius: 18px; padding: 18px; width: 100%; max-width: 420px; }
+  </style>
+</head>
+<body>
+  <header>
+    <div>
+      <div class="brand">🗣️ Consiglio<span>AI</span></div>
+      <span class="sub-brand">Sala Dibattito Multi-Agente (4 Ruoli Autonomi)</span>
+    </div>
+    <button id="apiBtn" class="btn-icon" onclick="openModal()">⚙️ API Key</button>
+  </header>
+
+  <main>
+    <div class="card">
+      <h2>🎭 Lancia una Discussione tra gli Agenti</h2>
+      <p class="sub">Quattro agenti AI con ruoli opposti discutono tra loro passo dopo passo per sviscerare un tema, progettare un'idea o risolvere un enigma prima di darti la sintesi finale.</p>
+
+      <div class="chips">
+        <button class="chip" onclick="setTopic('Progettate insieme una web-app davvero utile e innovativa per chi vive nella campagne degli Iblei (tra Floridia e Solarino) con impianto fotovoltaico e passione per la storia locale.')">💡 Brainstorming App Iblea</button>
+        <button class="chip" onclick="setTopic('Analizzate come ottimizzare l\'autoconsumo di un inverter ibrido Deye con batteria V-TAC LiFePO4 da 5 kWh in inverno in Sicilia senza scendere sotto il 15% di carica.')">⚡ Tavolo Tecnico Fotovoltaico</button>
+        <button class="chip" onclick="setTopic('Discutete le strategie migliori per superare il muro del 1850 negli archivi parrocchiali e notarili siciliani tra Solarino e Canicattini Bagni.')">📜 Consiglio Archivisti</button>
+      </div>
+
+      <label>Tema o Problema da far discutere agli Agenti:</label>
+      <textarea id="topic-input" placeholder="Scrivi un argomento, un dilemma o un'idea di progetto..."></textarea>
+
+      <div class="row2">
+        <div>
+          <label>Squadra Agenti</label>
+          <select id="team-mode">
+            <option value="project">Creativo + Critico + Ingegnere + Regista</option>
+            <option value="history">Storico + Paleografo + Investigatore + Sintesi</option>
+            <option value="science">Fisico + Ingegnere + Scettico + Moderatore</option>
+          </select>
+        </div>
+        <div>
+          <label>Giri di Dibattito</label>
+          <select id="rounds-count">
+            <option value="1" selected>1 Giro Completo (4 interventi)</option>
+            <option value="2">2 Giri Approfonditi (7 interventi)</option>
+          </select>
+        </div>
+      </div>
+
+      <button id="start-btn" class="btn-primary" onclick="startDebate()">🎙️ Avvia Dialogo tra gli Agenti</button>
+      <button id="export-btn" class="btn-secondary" style="display:none;" onclick="copyTranscript()">📋 Copia Trascrizione Completa</button>
+    </div>
+
+    <div id="arena"></div>
+  </main>
+
+  <div id="apiModal" class="modal-backdrop">
+    <div class="modal">
+      <h2>⚙️ Chiave API Google Gemini</h2>
+      <p class="sub">Alimenta il dialogo tra i 4 agenti autonomi.</p>
+      <input id="apiKeyInput" type="password" placeholder="Incolla chiave API..." />
+      <div class="row2">
+        <button class="btn-secondary" onclick="closeModal()">Chiudi</button>
+        <button class="btn-primary" onclick="saveKey()">Salva</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const MODEL = "gemini-3.5-flash-lite";
+    let transcriptLog = [];
+
+    const TEAMS = {
+      project: [
+        { cls: "a1", name: "💡 Agente 1 — Il Visionario", role: "Sei un designer visionario e creativo. Proponi idee originali, concrete e fuori dagli schemi sul tema richiesto. Parla rivolgendoti direttamente agli altri agenti del tavolo (max 120 parole)." },
+        { cls: "a2", name: "🧐 Agente 2 — Il Critico Scettico", role: "Sei un revisore rigoroso e realista. Analizza la proposta del Visionario, evidenzia difetti pratici, costi nascosti o limiti tecnici e sfidalo a renderla davvero solida. Rivolgiti agli altri agenti (max 120 parole)." },
+        { cls: "a3", name: "⚙️ Agente 3 — L'Ingegnere Pratico", role: "Sei un ingegnere pragmatico. Risolvi le obiezioni sollevate dal Critico proponendo soluzioni tecniche semplici, gratuite e subito realizzabili. Dialoga con gli altri agenti (max 120 parole)." },
+        { cls: "a4", name: "📋 Agente 4 — Il Moderatore (Sintesi Finale)", role: "Sei il moderatore del consiglio. Riassumi i punti migliori emersi dal dibattito tra i colleghi e consegna all'utente un piano d'azione chiaro in 4 punti operativi." }
+      ],
+      history: [
+        { cls: "a1", name: "🏛️ Agente 1 — Lo Storico Locale", role: "Sei uno storico della Sicilia sud-orientale e del Mezzogiorno. Inquadra il contesto storico, sociale e geografico del problema. Parla ai colleghi del tavolo (max 120 parole)." },
+        { cls: "a2", name: "📜 Agente 2 — Il Paleografo Critico", role: "Sei un paleografo e archivista scrupoloso. Segnala possibili omonimie, errori di trascrizione, lacune dei registri e insidie metodologiche nell'intervento precedente (max 120 parole)." },
+        { cls: "a3", name: "🕵️‍♂️ Agente 3 — L'Investigatore d'Archivio", role: "Sei un genealogista investigativo. Proponi fonti alternative (riveli, catasti onciari, atti notarili, registri parrocchiali, liste di leva) per aggirare gli ostacoli segnalati dal Paleografo (max 120 parole)." },
+        { cls: "a4", name: "📋 Agente 4 — Il Coordinatore (Verdetto)", role: "Sintetizza il dibattito degli esperti in una guida pratica passo-passo per l'utente." }
+      ],
+      science: [
+        { cls: "a1", name: "🔬 Agente 1 — Il Fisico Teorico", role: "Sei un fisico che analizza i principi fondamentali, i bilanci energetici e le leggi naturali del problema proposto. Dialoga con gli altri agenti (max 120 parole)." },
+        { cls: "a2", name: "⚠️ Agente 2 — L'Analista dei Rischi", role: "Sei un ingegnere della sicurezza e affidabilità. Critica le ipotesi ideali del Fisico evidenziando perdite reali, usura, sbalzi e casi limite (max 120 parole)." },
+        { cls: "a3", name: "🛠️ Agente 3 — Il Tecnico Sul Campo", role: "Sei un installatore e tecnico esperto sul campo. Traduci la teoria in impostazioni pratiche, numeri reali e accorgimenti quotidiani (max 120 parole)." },
+        { cls: "a4", name: "📋 Agente 4 — Il Moderatore (Sintesi)", role: "Riassumi il confronto tecnico in raccomandazioni chiare, concrete e misurabili per l'utente." }
+      ]
+    };
+
+    function updateBadge() {
+      const k = localStorage.getItem("mindlab_api_key");
+      const b = document.getElementById("apiBtn");
+      if (k && k.trim().length > 10) { b.textContent = "✅ API OK"; b.classList.add("ok"); }
+      else { b.textContent = "⚙️ API Key"; b.classList.remove("ok"); }
+    }
+    function openModal() {
+      document.getElementById("apiKeyInput").value = localStorage.getItem("mindlab_api_key") || "";
+      document.getElementById("apiModal").classList.add("open");
+    }
+    function closeModal() { document.getElementById("apiModal").classList.remove("open"); }
+    function saveKey() {
+      localStorage.setItem("mindlab_api_key", document.getElementById("apiKeyInput").value.trim());
+      updateBadge(); closeModal();
+    }
+    function setTopic(t) { document.getElementById("topic-input").value = t; }
+
+    function appendMessage(agent, turnLabel, text) {
+      const arena = document.getElementById("arena");
+      const div = document.createElement("div");
+      div.className = "msg " + agent.cls;
+      div.innerHTML = '<div class="msg-head"><span>' + agent.name + '</span><span style="font-size:0.72rem;opacity:0.8;">' + turnLabel + '</span></div>' +
+        '<div class="msg-body">' + text + '</div>';
+      arena.appendChild(div);
+      div.scrollIntoView({ behavior: "smooth", block: "end" });
+      transcriptLog.push(agent.name + " (" + turnLabel + "):\n" + text);
+    }
+
+    async function callAgent(key, systemRole, conversationHistory) {
+      const sub = "generative" + "language";
+      const host = "googleapis" + ".com";
+      const url = "https://" + sub + "." + host + "/v1beta/models/" + MODEL + ":generateContent?key=" + encodeURIComponent(key);
+      const res = await fetch(url, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          systemInstruction: { parts: [{ text: systemRole }] },
+          contents: [{ role: "user", parts: [{ text: conversationHistory }] }]
+        })
+      });
+      const data = await res.json();
+      if (!res.ok) throw new Error((data.error && data.error.message) ? data.error.message : "Errore API");
+      return data.candidates[0].content.parts[0].text.trim();
+    }
+
+    async function startDebate() {
+      const topic = document.getElementById("topic-input").value.trim();
+      if (!topic) return alert("Scrivi prima un argomento o una domanda.");
+      const key = localStorage.getItem("mindlab_api_key");
+      if (!key) { openModal(); return; }
+
+      const team = TEAMS[document.getElementById("team-mode").value];
+      const rounds = Number(document.getElementById("rounds-count").value);
+      const btn = document.getElementById("start-btn");
+      document.getElementById("arena").innerHTML = "";
+      document.getElementById("export-btn").style.display = "none";
+      transcriptLog = ["TEMA: " + topic];
+      btn.disabled = true;
+
+      let history = "Tema proposto dall'utente: \"" + topic + "\"\n\nTrascrizione del dibattito finora:\n";
+
+      try {
+        for (let r = 1; r <= rounds; r++) {
+          for (let i = 0; i < 3; i++) {
+            const ag = team[i];
+            btn.textContent = "🎙️ Sta parlando: " + ag.name + "...";
+            const prompt = history + "\nTocca a te (" + ag.name + ", Giro " + r + "). Rispondi ai colleghi portando avanti la discussione:";
+            const reply = await callAgent(key, ag.role, prompt);
+            appendMessage(ag, "Giro " + r, reply);
+            history += "\n" + ag.name + ": " + reply + "\n";
+          }
+        }
+        const mod = team[3];
+        btn.textContent = "📋 " + mod.name + " sta preparando la sintesi...";
+        const finalReply = await callAgent(key, mod.role, history + "\nOra chiudi il tavolo e presenta la sintesi finale all'utente:");
+        appendMessage(mod, "Sintesi Finale", finalReply);
+        document.getElementById("export-btn").style.display = "block";
+      } catch (e) {
+        alert("Errore durante il dibattito: " + e.message);
+      } finally {
+        btn.disabled = false;
+        btn.textContent = "🎙️ Avvia Dialogo tra gli Agenti";
+      }
+    }
+
+    function copyTranscript() {
+      const full = transcriptLog.join("\n\n----------------------------------------\n\n");
+      if (navigator.clipboard) {
+        navigator.clipboard.writeText(full).then(function() { alert("✅ Trascrizione del dibattito copiata negli appunti!"); });
+      }
+    }
+
+    updateBadge();
+    if ("serviceWorker" in navigator) navigator.serviceWorker.register("sw.js").catch(function() {});
+  </script>
+</body>
+</html>
